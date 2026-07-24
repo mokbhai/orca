@@ -591,7 +591,7 @@ def env_int(name):
 
 def main():
     parser = argparse.ArgumentParser(
-        prog="orchestrator.py",
+        prog="orca",
         description="Dispatch and manage headless CLI worker agents.")
     sub = parser.add_subparsers(dest="command", required=True)
 

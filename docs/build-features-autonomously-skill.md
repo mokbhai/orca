@@ -58,17 +58,18 @@ All phases of one issue share **one orchestrate run dir**, so later phases can
 resume earlier phases' workers and the whole cycle is auditable in one place:
 
 ```bash
-O=~/.claude/skills/orchestrate/scripts/orchestrator.py
+# Uses the 'orca' CLI (pipx install git+https://github.com/mokbhai/orca).
+# Fallback if orca is not on PATH: alias orca to 'python3 ~/.claude/skills/orchestrate/scripts/orchestrator.py'
 RUN_DIR=".orchestrate/runs/issue-<number>"          # one per issue cycle
 mkdir -p "$RUN_DIR/tasks"
 ```
 
 - **Task ids carry the phase**: `understand-<area>`, `impl-<part>`,
   `test-<suite>`, `review-diff`, `verify-acceptance`, `simplify-diff`,
-  `pr-review-<n>`. `python3 "$O" status "$RUN_DIR"` then reads as a timeline of
+  `pr-review-<n>`. `orca status "$RUN_DIR"` then reads as a timeline of
   the cycle.
 - **Fix = resume, not respawn.** When tests or reviews fail, resume the worker
-  that wrote the code: `python3 "$O" dispatch "$RUN_DIR" impl-parser-fix2
+  that wrote the code: `orca dispatch "$RUN_DIR" impl-parser-fix2
   --resume-from impl-parser - <<'EOF' ...`. It works across phases because the
   run dir is shared.
 - **Verify = fresh.** Verifiers, reviewers, and skeptics get new task ids with
@@ -159,7 +160,7 @@ Always start a cycle from a clean, current `main` — but first, check whether a
    validation, and continue from there. An issue with a "starting" comment but
    no branch → just restart that issue from Phase 2. Use the branch name /
    run-dir name to recover the issue number, and
-   `python3 "$O" status .orchestrate/runs/issue-<n>` to see how far the workers
+   `orca status .orchestrate/runs/issue-<n>` to see how far the workers
    got. When in doubt, re-validate rather than trust a stale state.
 
 Then sync:
@@ -211,7 +212,7 @@ touching code. Have it fan out workers to:
 - Identify risks, edge cases, existing tests, and the right validation commands.
 
 Dispatch these as one batch into the cycle's run dir (task ids
-`understand-<area>`). Collect the workers' findings (`python3 "$O" output ...`)
+`understand-<area>`). Collect the workers' findings (`orca output ...`)
 into a short implementation plan — what changes, where, in what order, how
 it'll be validated — written to `$RUN_DIR/plan.md`. This plan drives Phase 4.
 

@@ -1,0 +1,31 @@
+[project]
+name = "orca"
+version = "0.1.0"
+description = "Orchestrate CLI agents — dispatch parallel headless worker agents with durable artifacts, telemetry, and resumable sessions."
+readme = "README.md"
+requires-python = ">=3.9"
+license = { file = "LICENSE" }
+authors = [{ name = "Mokshit Jain", email = "mokshitjain18@gmail.com" }]
+keywords = ["ai", "agents", "orchestration", "cli", "llm", "automation"]
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "License :: OSI Approved :: MIT License",
+  "Environment :: Console",
+  "Topic :: Software Development :: Build Tools",
+]
+# No runtime dependencies — stdlib only, single module.
+dependencies = []
+
+[project.urls]
+Homepage = "https://github.com/mokbhai/orca"
+Source = "https://github.com/mokbhai/orca"
+
+[project.scripts]
+orca = "orchestrator:main"
+
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+py-modules = ["orchestrator"]

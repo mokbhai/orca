@@ -26,14 +26,26 @@ write-up: [mokshit.jainparichay.in/blog/my-ai-coding-setup](https://mokshit.jain
 ## Install
 
 Requires Python 3.9+ and at least one worker CLI on your `PATH` (see below). No Python
-dependencies — it's a single file.
+dependencies — it's a single stdlib-only module.
+
+**With [pipx](https://pipx.pypa.io) (recommended)** — gives you a global `orca` command:
 
 ```bash
-git clone https://github.com/mokbhai/orca
-cd orca
-O=./orchestrator.py            # convenience alias used in examples
-python3 "$O" doctor            # show which worker CLIs are installed
+pipx install git+https://github.com/mokbhai/orca      # from GitHub
+# or, from a local clone:
+pipx install .
+orca doctor                                           # show which worker CLIs are installed
 ```
+
+**Or run the script directly**, no install:
+
+```bash
+git clone https://github.com/mokbhai/orca && cd orca
+python3 orchestrator.py doctor
+```
+
+The rest of this README uses the installed `orca` command; if you're running the script
+directly, substitute `python3 orchestrator.py` for `orca`.
 
 ## Worker adapters
 
@@ -56,18 +68,17 @@ you use.
 ## Quickstart
 
 ```bash
-O=./orchestrator.py
-RUN_DIR="$(python3 "$O" new-run)"        # fresh run directory
+RUN_DIR="$(orca new-run)"        # fresh run directory
 
 # One worker
-python3 "$O" dispatch "$RUN_DIR" summarize - <<< "Summarize the architecture of ./src."
+orca dispatch "$RUN_DIR" summarize - <<< "Summarize the architecture of ./src."
 
 # Many workers in parallel from a manifest (see examples/batch.example.json)
-python3 "$O" batch "$RUN_DIR" examples/batch.example.json --max-parallel 5
+orca batch "$RUN_DIR" examples/batch.example.json --max-parallel 5
 
 # Inspect
-python3 "$O" status "$RUN_DIR"              # table: state, exit, session, preview
-python3 "$O" output "$RUN_DIR" summarize    # a worker's clean final answer
+orca status "$RUN_DIR"              # table: state, exit, session, preview
+orca output "$RUN_DIR" summarize    # a worker's clean final answer
 ```
 
 Every worker's artifacts land in `<RUN_DIR>/tasks/<task_id>/`.
@@ -78,13 +89,13 @@ Each completed worker records its session id, so you can send a follow-up to a w
 that already has its context:
 
 ```bash
-python3 "$O" dispatch "$RUN_DIR" fix-r2 --resume-from fix - <<< "Handle the escaped-quote case and re-run the tests."
+orca dispatch "$RUN_DIR" fix-r2 --resume-from fix - <<< "Handle the escaped-quote case and re-run the tests."
 ```
 
 ## Subcommands
 
 `new-run` · `dispatch` (one worker) · `batch` (many, parallel) · `status` · `output` ·
-`doctor`. Run `python3 orchestrator.py <cmd> --help` for flags.
+`doctor`. Run `orca <cmd> --help` for flags.
 
 ## Using it as an orchestration engine
 

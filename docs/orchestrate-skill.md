@@ -24,13 +24,14 @@ Your value is **decomposition, dispatch, and synthesis** — not execution.
 Everything runs through **one tool**:
 
 ```bash
-O=~/.claude/skills/orchestrate/scripts/orchestrator.py
-python3 "$O" doctor        # which worker CLIs are installed
-python3 "$O" new-run       # create a run dir, prints its path
-python3 "$O" batch ...     # dispatch MANY workers in parallel (preferred)
-python3 "$O" dispatch ...  # dispatch ONE worker
-python3 "$O" status ...    # live table: state, exit, session, output preview
-python3 "$O" output ...    # read one worker's clean final answer
+# Uses the 'orca' CLI (pipx install git+https://github.com/mokbhai/orca).
+# Fallback if orca is not on PATH: alias orca to 'python3 ~/.claude/skills/orchestrate/scripts/orchestrator.py'
+orca doctor        # which worker CLIs are installed
+orca new-run       # create a run dir, prints its path
+orca batch ...     # dispatch MANY workers in parallel (preferred)
+orca dispatch ...  # dispatch ONE worker
+orca status ...    # live table: state, exit, session, output preview
+orca output ...    # read one worker's clean final answer
 ```
 
 ---
@@ -38,7 +39,7 @@ python3 "$O" output ...    # read one worker's clean final answer
 ## Engine rule: headless CLI workers first, always
 
 When this skill is active, the dispatch engine is **autonomous headless CLI
-workers via `orchestrator.py`** — for *every* fan-out, with no exceptions for
+workers via the `orca` CLI** — for *every* fan-out, with no exceptions for
 task type. This explicitly includes **read-only research and codebase
 understanding**, even though in-harness `Explore`/`Agent` subagents look like
 the lighter-touch fit there.
@@ -83,13 +84,14 @@ narrow gap.
 ## Step 0: Setup
 
 ```bash
-O=~/.claude/skills/orchestrate/scripts/orchestrator.py
-RUN_DIR="$(python3 "$O" new-run)"        # .orchestrate/runs/<timestamp>
+# Uses the 'orca' CLI (pipx install git+https://github.com/mokbhai/orca).
+# Fallback if orca is not on PATH: alias orca to 'python3 ~/.claude/skills/orchestrate/scripts/orchestrator.py'
+RUN_DIR="$(orca new-run)"        # .orchestrate/runs/<timestamp>
 ```
 
 Adapter selection is automatic (first installed among cmd → agent → opencode →
 claude → codex → kimi). Override per task in the manifest, per dispatch with
-`--adapter`, or globally with `WORKER_ADAPTER`. `python3 "$O" doctor` shows
+`--adapter`, or globally with `WORKER_ADAPTER`. `orca doctor` shows
 what's installed. See `references/adapters.md` for per-CLI details.
 
 Useful knobs (flags on `dispatch`/`batch`, or per-task manifest keys):
@@ -155,7 +157,7 @@ cat > "$RUN_DIR/stage1.json" << 'EOF'
   ]
 }
 EOF
-python3 "$O" batch "$RUN_DIR" "$RUN_DIR/stage1.json" --max-parallel 5
+orca batch "$RUN_DIR" "$RUN_DIR/stage1.json" --max-parallel 5
 ```
 
 `batch` runs tasks concurrently (capped by `--max-parallel`), prints one line
@@ -167,7 +169,7 @@ For long prompts, write each to a file and use `"prompt_file"` instead of
 **Single worker** (odd one-off, or a stage of one — also backgroundable):
 
 ```bash
-python3 "$O" dispatch "$RUN_DIR" research-auth - << 'EOF'
+orca dispatch "$RUN_DIR" research-auth - << 'EOF'
 <full worker prompt>
 EOF
 ```
@@ -188,10 +190,10 @@ See `references/prompts.md` for reusable templates.
 ## Step 4: Collect
 
 ```bash
-python3 "$O" status "$RUN_DIR"                # table: state, exit, time, session, preview
-python3 "$O" status "$RUN_DIR" --json         # machine-readable
-python3 "$O" output "$RUN_DIR" research-auth  # clean final answer
-python3 "$O" output "$RUN_DIR" research-auth --log   # raw CLI stream (debugging)
+orca status "$RUN_DIR"                # table: state, exit, time, session, preview
+orca status "$RUN_DIR" --json         # machine-readable
+orca output "$RUN_DIR" research-auth  # clean final answer
+orca output "$RUN_DIR" research-auth --log   # raw CLI stream (debugging)
 ```
 
 Per-task artifacts in `$RUN_DIR/tasks/<task_id>/`:
@@ -214,7 +216,7 @@ A non-zero exit code means the worker errored — treat it as a failed subtask:
 | Rate limit / network | Transient | Wait briefly, re-dispatch — and pause the fan-out, others will hit it too |
 | exit 8 | cmd hit `--max-turns` | Re-dispatch with higher `max_turns` or narrower scope |
 | exit 124 | Timeout watchdog killed it | Narrower scope or longer `timeout` |
-| exit 127 | Worker CLI failed to launch | `python3 "$O" doctor` |
+| exit 127 | Worker CLI failed to launch | `orca doctor` |
 
 ---
 
@@ -224,7 +226,7 @@ Every completed worker records its session id, so you can send follow-up
 messages to a worker that **already has all its context** — no re-pasting:
 
 ```bash
-python3 "$O" dispatch "$RUN_DIR" build-parser-r2 --resume-from build-parser - << 'EOF'
+orca dispatch "$RUN_DIR" build-parser-r2 --resume-from build-parser - << 'EOF'
 The parser you wrote chokes on escaped quotes inside strings. Fix that case and
 re-run your tests. Tell me what changed.
 EOF
@@ -255,7 +257,7 @@ stale (`running` with a log ending in "Terminated"). Before restarting any
 interrupted task cold:
 1. Check what it left behind: `tail worker.log`, `git status` in its cwd —
    partial edits often mean most of the work is done.
-2. Resume it: `python3 "$O" dispatch "$RUN_DIR" <task>-r2 --resume-from <task>
+2. Resume it: `orca dispatch "$RUN_DIR" <task>-r2 --resume-from <task>
    - <<< 'You were interrupted. Inspect the current state of your changes,
    finish the remaining work, and run the validation you were asked for.'`
 3. Only start cold if the session is unusable (no session.txt) or the partial
@@ -274,7 +276,7 @@ give each worker its own git worktree with its own branch:
 git -C "$REPO" worktree add "$REPO/../<name>-task1" -b feat/task1 main
 git -C "$REPO" worktree add "$REPO/../<name>-task2" -b feat/task2 main
 # dispatch with --cwd (or "cwd" in the manifest) pointing at each worktree
-python3 "$O" dispatch "$RUN_DIR" impl-task1 --cwd "$REPO/../<name>-task1" ...
+orca dispatch "$RUN_DIR" impl-task1 --cwd "$REPO/../<name>-task1" ...
 ```
 
 - Each worktree needs its own dependency install if the repo's tooling expects
@@ -331,7 +333,7 @@ tasks = [{"id": f"audit-{i}", "prompt": f"Audit the {i} module ..."} for i in it
 json.dump({"defaults": {"timeout": 1800}, "tasks": tasks},
           open(f"{sys.argv[1]}/stage1.json", "w"), indent=1)
 EOF
-python3 "$O" batch "$RUN_DIR" "$RUN_DIR/stage1.json" --max-parallel 8
+orca batch "$RUN_DIR" "$RUN_DIR/stage1.json" --max-parallel 8
 ```
 
 ### Loop until dry (unknown-size discovery)
@@ -384,4 +386,4 @@ claim and require 2/3 agreement. Fresh sessions, never resumed.
 
 - `references/adapters.md` — worker CLI adapters (cmd, agent, claude, codex, kimi, opencode), verified invocations, login commands
 - `references/prompts.md` — reusable worker, verifier, and fix-worker prompt templates
-- `scripts/orchestrator.py` — the tool (`--help` on any subcommand)
+- `orca` — the CLI (`orca <cmd> --help` on any subcommand); source: github.com/mokbhai/orca. Bundled fallback: `scripts/orchestrator.py`
