@@ -1,0 +1,7 @@
+{
+  "defaults": { "timeout": 1200 },
+  "tasks": [
+    { "id": "audit-auth",    "prompt": "You are an autonomous agent. Audit the auth module for security issues. Read the code, list concrete findings with file:line. Print a markdown report." },
+    { "id": "audit-billing", "prompt": "You are an autonomous agent. Audit the billing module for correctness bugs. Print a markdown report.", "model": "haiku" }
+  ]
+}
